@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#150b27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tarot">
+<title>Tarot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23150b27'/%3E%3Cpath d='M24 6 28 20 42 24 28 28 24 42 20 28 6 24 20 20Z' fill='none' stroke='%23d6b46a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#150b27;
+  --night:#1e1038;
+  --violet:#2f1a58;
+  --amethyst:#5b3a96;
+  --gold:#d6b46a;
+  --gold-soft:#efdfb0;
+  --mist:#bfb0dd;
+  --text:#f1e8d2;
+  --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --sans:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --dur:0.85s;
+}
+@media (prefers-reduced-motion:reduce){ :root{ --dur:0.01s; } }
+
+*{ box-sizing:border-box; }
+html{ color-scheme:dark; }
+body{
+  margin:0;
+  min-height:100vh;
+  min-height:100dvh;
+  color:var(--text);
+  font-family:var(--sans);
+  background:radial-gradient(120% 80% at 50% -10%, #3a2170 0%, var(--night) 45%, var(--ink) 100%) fixed;
+  -webkit-tap-highlight-color:transparent;
+}
+body.locked{ overflow:hidden; }
+
+/* top bar */
+.topbar{
+  display:flex; align-items:center; gap:14px;
+  max-width:980px; margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 16px) 20px 8px;
+  min-height:72px;
+}
+.topbar h1{
+  margin:0; font-family:var(--serif); font-weight:600;
+  font-size:2.1rem; line-height:1; color:var(--gold-soft);
+}
+#back{
+  display:inline-flex; align-items:center; gap:4px;
+  color:var(--mist); text-decoration:none; font-size:1rem;
+  padding:8px 10px 8px 4px; margin-left:-6px; border-radius:10px;
+}
+#back[hidden]{ display:none; }
+#back svg{ width:18px; height:18px; }
+#back:focus-visible, .choice:focus-visible, .card:focus-visible, .close:focus-visible{
+  outline:2px solid var(--gold); outline-offset:4px;
+}
+
+main{ max-width:980px; margin:0 auto; padding:10px 20px calc(env(safe-area-inset-bottom) + 48px); }
+
+/* choice tiles (home and suit picker) */
+.choices{ display:grid; gap:16px; grid-template-columns:1fr; }
+@media (min-width:640px){ .choices{ grid-template-columns:1fr 1fr; } }
+.choice{
+  appearance:none; border:0; cursor:pointer; color:var(--text); font:inherit; text-align:center;
+  border-radius:20px; padding:36px 20px 30px;
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+  background:radial-gradient(90% 70% at 50% 0%, rgba(120,80,200,.38), rgba(30,16,56,.92));
+  box-shadow:inset 0 0 0 1px rgba(214,180,106,.7), inset 0 0 0 7px #1a0d33, inset 0 0 0 8px rgba(214,180,106,.4);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.choice:hover{ transform:translateY(-2px); box-shadow:inset 0 0 0 1px var(--gold), inset 0 0 0 7px #1a0d33, inset 0 0 0 8px rgba(214,180,106,.7); }
+.choice:active{ transform:scale(.985); }
+.choice .glyphs{ display:flex; gap:12px; color:var(--gold); }
+.choice .glyphs svg{ width:52px; height:52px; }
+.choice .glyphs.one svg{ width:64px; height:64px; }
+.choice .t{ font-family:var(--serif); font-weight:600; font-size:2rem; line-height:1; color:var(--gold-soft); }
+.choice .n{ color:var(--mist); font-size:.95rem; }
+.suits .choice{ padding:30px 16px 26px; }
+.suits .choice .glyphs svg{ width:60px; height:60px; }
+
+svg.icon{ display:block; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+
+/* card grid */
+.grid{
+  display:grid; gap:20px 14px;
+  grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+  padding:6px 0 24px;
+}
+.card{
+  appearance:none; border:0; padding:0; background:none; cursor:pointer;
+  position:relative; display:block; width:100%; aspect-ratio:2/3; border-radius:10px;
+  transition:transform .18s ease;
+}
+.card:hover{ transform:translateY(-3px); }
+.card:active{ transform:scale(.97); }
+
+/* shared card construction: .skin is the size container so everything inside scales with the card */
+.skin{ position:absolute; inset:0; container-type:inline-size; }
+.frame{
+  position:absolute; inset:0; overflow:hidden; border-radius:6cqw;
+  --rim:inset 0 0 0 1.1cqw #d6b46a, inset 0 0 0 2.4cqw #1a0d33, inset 0 0 0 2.9cqw rgba(214,180,106,.65);
+  box-shadow:var(--rim);
+}
+.f-front{
+  display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+  padding:8.5cqw 8cqw 9cqw; text-align:center;
+  background:radial-gradient(90% 60% at 50% 38%, #4a2a86 0%, #2a1650 55%, #1a0d33 100%);
+}
+.f-front .mark{ font-family:var(--serif); font-weight:600; font-size:9.5cqw; line-height:1; color:var(--gold); }
+.f-front .glyph{ width:46cqw; height:46cqw; color:var(--gold); filter:drop-shadow(0 0 3cqw rgba(214,180,106,.3)); }
+.f-front .glyph svg{ width:100%; height:100%; stroke-width:1.5; }
+.f-front .name{ font-family:var(--serif); font-weight:600; font-size:11cqw; line-height:1.05; color:var(--gold-soft); }
+
+.f-back{
+  display:flex; flex-direction:column; padding:10cqw 8.5cqw 8.5cqw;
+  background:linear-gradient(180deg, #26133f, #170b2c);
+}
+.f-back h2{ margin:0; text-align:center; font-family:var(--serif); font-weight:600; font-size:9.5cqw; line-height:1.05; color:var(--gold-soft); }
+.f-back .rule{ flex:none; height:1px; margin:4.5cqw 0 4cqw; background:linear-gradient(90deg, transparent, var(--gold), transparent); }
+.f-back .desc{
+  flex:1; overflow-y:auto; padding-right:1.5cqw;
+  font-size:max(14px, 4.3cqw); line-height:1.6; color:#efe5d0;
+  -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:rgba(214,180,106,.5) transparent;
+}
+.f-back .desc p{ margin:0 0 .9em; white-space:pre-line; }
+.f-back .desc strong{ color:var(--gold); font-weight:500; }
+.f-back .desc .empty{ color:var(--mist); font-style:italic; }
+
+/* flip and enlarge overlay */
+.overlay{ position:fixed; inset:0; z-index:10; }
+.overlay[hidden]{ display:none; }
+.scrim{
+  position:absolute; inset:0; background:rgba(10,5,22,.86);
+  -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+  opacity:0; transition:opacity var(--dur) ease;
+}
+.mover{
+  position:absolute; left:50%; top:50%;
+  perspective:1800px;
+  transition:transform var(--dur) cubic-bezier(.3,.8,.25,1);
+  will-change:transform;
+}
+.flipper{
+  position:relative; width:100%; height:100%;
+  transform-style:preserve-3d; -webkit-transform-style:preserve-3d;
+  transition:transform var(--dur) cubic-bezier(.45,.05,.2,1);
+}
+.face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.face.back{ transform:rotateY(180deg); }
+.overlay .frame{ box-shadow:var(--rim), 0 3cqw 9cqw rgba(0,0,0,.55); }
+.close{
+  position:absolute; top:calc(env(safe-area-inset-top) + 12px); right:14px;
+  appearance:none; border:1px solid rgba(214,180,106,.55); cursor:pointer;
+  display:inline-flex; align-items:center; gap:6px;
+  padding:9px 14px 9px 12px; border-radius:999px;
+  background:rgba(26,13,51,.85); color:var(--gold-soft); font:inherit; font-size:.95rem;
+  opacity:0; transition:opacity .3s ease;
+}
+.close svg{ width:16px; height:16px; }
+.overlay.open .scrim, .overlay.open .close{ opacity:1; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a id="back" href="#" hidden>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+    Back
+  </a>
+  <h1 id="title">Tarot</h1>
+</header>
+<main id="app"></main>
+
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Card interpretation">
+  <div class="scrim" id="scrim"></div>
+  <div class="mover" id="mover"><div class="flipper" id="flipper"></div></div>
+  <button class="close" id="close" type="button">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    Close
+  </button>
+</div>
+
+<script>
+/* ---------- card data ---------- */
+// <data>
+const SUITS = [
+  { id:'wands',     name:'Wands',     icon:'wand' },
+  { id:'cups',      name:'Cups',      icon:'cup' },
+  { id:'swords',    name:'Swords',    icon:'sword' },
+  { id:'pentacles', name:'Pentacles', icon:'pentacle' }
+];
+const MAJOR_NAMES = [
+  'The Fool','The Magician','The High Priestess','The Empress','The Emperor','The Hierophant',
+  'The Lovers','The Chariot','Strength','The Hermit','Wheel of Fortune','Justice','The Hanged Man',
+  'Death','Temperance','The Devil','The Tower','The Star','The Moon','The Sun','Judgement','The World'
+];
+const ROMAN = ['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+const RANKS = ['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+const RANK_MARK = ['I','II','III','IV','V','VI','VII','VIII','IX','X','P','Kn','Q','K'];
+
+const MAJOR = MAJOR_NAMES.map((name, i) => ({ key:'major-' + i, name, mark:ROMAN[i], suit:'major', icon:'star' }));
+const MINOR = [];
+SUITS.forEach(s => RANKS.forEach((r, i) => MINOR.push({
+  key: s.id + '-' + i, name: r + ' of ' + s.name, mark: RANK_MARK[i], suit: s.id, icon: s.icon
+})));
+const ALL = MAJOR.concat(MINOR);
+
+/* ---------- info.txt parsing ---------- */
+const NUM = { '1':'ace','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine','10':'ten' };
+function norm(s) {
+  s = s.toLowerCase()
+    .replace(/^[^a-z0-9]+/, '')
+    .replace(/&/g, ' and ')
+    .replace(/\bjudg(?:e)?ment\b/g, 'judgement')
+    .replace(/\bcoins?\b/g, 'pentacles')
+    .replace(/\bpentacle\b/g, 'pentacles')
+    .replace(/\b(10|[1-9])\b/g, m => NUM[m])
+    .replace(/^the\s+/, '');
+  return s.replace(/[^a-z0-9]/g, '');
+}
+const BY_NORM = new Map(ALL.map(c => [norm(c.name), c.key]));
+
+function matchHeading(raw) {
+  const s = raw.trim().replace(/^[#>*_\-\u2022\s]+/, '').replace(/[*_\s]+$/, '');
+  if (!s) return null;
+  const cands = [s];
+  const stripped = s.replace(/^(?:\d+|[ivxl]+)\s*[.\-\u2013\u2014:)]*\s+/i, '');
+  if (stripped !== s) cands.push(stripped);
+  for (const c of cands) {
+    const m = c.match(/^(.*?)(\s*[:\u2013\u2014]\s*|\s+-\s+|\s*\()([\s\S]*)$/);
+    const head = (m ? m[1] : c).trim();
+    let rest = m ? m[3].trim() : '';
+    if (m && m[2].trim() === '(') rest = rest.replace(/^[^)\n]{0,24}\)\s*[:\u2013\u2014-]?\s*/, '');
+    if (head.length > 40) continue;
+    const key = BY_NORM.get(norm(head));
+    if (key) return { key, rest };
+  }
+  return null;
+}
+
+function parseInfo(text) {
+  const buckets = {};
+  let cur = null;
+  text.replace(/\r\n?/g, '\n').split('\n').forEach(raw => {
+    const hit = matchHeading(raw);
+    if (hit) {
+      cur = hit.key;
+      if (!buckets[cur]) buckets[cur] = [];
+      if (hit.rest) buckets[cur].push(hit.rest);
+    } else if (cur) {
+      buckets[cur].push(raw);
+    }
+  });
+  const out = {};
+  Object.keys(buckets).forEach(k => {
+    const t = buckets[k].join('\n').replace(/\*\*|__/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    if (t) out[k] = t;
+  });
+  return out;
+}
+// </data>
+
+/* ---------- icons ---------- */
+const ICONS = {
+  star:     '<svg class="icon" viewBox="0 0 48 48"><path d="M24 5l4.2 14.8L43 24l-14.8 4.2L24 43l-4.2-14.8L5 24l14.8-4.2z"/><circle cx="24" cy="24" r="3"/></svg>',
+  wand:     '<svg class="icon" viewBox="0 0 48 48"><path d="M13 43 33 6"/><path d="M29.5 13c5-1 8-4.500 8.500-8-4 .2-7.500 3-8.500 8z"/><path d="M24.500 23c-5.500.5-9-2-9.800-6 4-.8 8.500 1.500 9.800 6z"/><path d="M13 43l-2 3"/></svg>',
+  cup:      '<svg class="icon" viewBox="0 0 48 48"><path d="M10 9h28c0 11-5 18-14 18S10 20 10 9z"/><path d="M24 27v11"/><path d="M16 42h16"/><path d="M19.500 38h9"/><path d="M10 14h28"/></svg>',
+  sword:    '<svg class="icon" viewBox="0 0 48 48"><path d="M24 3l4 7v21H20V10z"/><path d="M24 10v21"/><path d="M13 31h22"/><path d="M24 31v10"/><circle cx="24" cy="44" r="2"/></svg>',
+  pentacle: '<svg class="icon" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 11l7.640 23.520L11.640 19.980h24.720L16.360 34.520z"/></svg>'
+};
+
+/* ---------- descriptions ---------- */
+let DESC = {};
+let infoError = false;
+const infoPromise = fetch('info.txt', { cache:'no-cache' })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(t => { DESC = parseInfo(t); })
+  .catch(() => { infoError = true; });
+
+/* ---------- views ---------- */
+const app = document.getElementById('app');
+const titleEl = document.getElementById('title');
+const backEl = document.getElementById('back');
+
+function setHeader(title, backHref) {
+  titleEl.textContent = title;
+  if (backHref === null) { backEl.hidden = true; }
+  else { backEl.hidden = false; backEl.setAttribute('href', backHref); }
+  document.title = title === 'Tarot' ? 'Tarot' : title + ' · Tarot';
+}
+
+function choice(href, glyphsHTML, glyphClass, label, count) {
+  const a = document.createElement('button');
+  a.type = 'button';
+  a.className = 'choice';
+  a.innerHTML = '<div class="glyphs ' + glyphClass + '">' + glyphsHTML + '</div><div class="t">' + label + '</div><div class="n">' + count + '</div>';
+  a.addEventListener('click', () => { location.hash = href; });
+  return a;
+}
+
+function homeView() {
+  setHeader('Tarot', null);
+  const wrap = document.createElement('div');
+  wrap.className = 'choices';
+  wrap.appendChild(choice('#major', ICONS.star, 'one', 'Major Arcana', MAJOR.length + ' cards'));
+  wrap.appendChild(choice('#minor', SUITS.map(s => ICONS[s.icon]).join(''), '', 'Minor Arcana', MINOR.length + ' cards'));
+  app.replaceChildren(wrap);
+}
+
+function suitView() {
+  setHeader('Minor Arcana', '#');
+  const wrap = document.createElement('div');
+  wrap.className = 'choices suits';
+  SUITS.forEach(s => wrap.appendChild(choice('#minor/' + s.id, ICONS[s.icon], 'one', s.name, RANKS.length + ' cards')));
+  app.replaceChildren(wrap);
+}
+
+function frontHTML(card) {
+  return '<div class="skin"><div class="frame f-front">' +
+    '<div class="mark">' + card.mark + '</div>' +
+    '<div class="glyph">' + ICONS[card.icon] + '</div>' +
+    '<div class="name">' + card.name + '</div>' +
+    '</div></div>';
+}
+
+function gridView(title, cards, backHref) {
+  setHeader(title, backHref);
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  cards.forEach(card => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'card';
+    b.setAttribute('aria-label', card.name);
+    b.innerHTML = frontHTML(card);
+    b.addEventListener('click', () => openCard(card, b));
+    grid.appendChild(b);
+  });
+  app.replaceChildren(grid);
+}
+
+function render() {
+  closeNow();
+  const [a, b] = location.hash.slice(1).split('/');
+  if (a === 'major') gridView('Major Arcana', MAJOR, '#');
+  else if (a === 'minor' && SUITS.some(s => s.id === b)) gridView(SUITS.find(s => s.id === b).name, MINOR.filter(c => c.suit === b), '#minor');
+  else if (a === 'minor') suitView();
+  else homeView();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', render);
+
+/* ---------- flip and enlarge ---------- */
+const overlay = document.getElementById('overlay');
+const scrim = document.getElementById('scrim');
+const mover = document.getElementById('mover');
+const flipper = document.getElementById('flipper');
+const closeBtn = document.getElementById('close');
+let activeSrc = null;
+let busy = false;
+
+function durMs() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur')) * 1000 || 850;
+}
+
+function renderDesc(el, key) {
+  el.textContent = '';
+  const text = DESC[key];
+  if (!text) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = infoError
+      ? 'info.txt could not be loaded. Keep it in the same folder as index.html.'
+      : 'No description for this card yet. Add it to info.txt.';
+    el.appendChild(p);
+    return;
+  }
+  text.split(/\n\s*\n/).forEach(par => {
+    const p = document.createElement('p');
+    const m = par.match(/^\s*(upright|reversed|keywords?|meaning|love|career|money|advice|yes\/no)\s*:\s*/i);
+    if (m) {
+      const strong = document.createElement('strong');
+      strong.textContent = m[0].trim() + ' ';
+      p.appendChild(strong);
+      p.appendChild(document.createTextNode(par.slice(m[0].length).trim()));
+    } else {
+      p.textContent = par.trim();
+    }
+    el.appendChild(p);
+  });
+}
+
+function geometry(src) {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let h = Math.min(vh * 0.86, 780);
+  let w = h * 2 / 3;
+  if (w > vw * 0.94) { w = vw * 0.94; h = w * 1.5; }
+  const r = src.getBoundingClientRect();
+  return {
+    w, h,
+    s: r.width / w,
+    dx: r.left + r.width / 2 - vw / 2,
+    dy: r.top + r.height / 2 - vh / 2
+  };
+}
+
+async function openCard(card, src) {
+  if (busy) return;
+  busy = true;
+  await infoPromise;
+  activeSrc = src;
+
+  flipper.innerHTML =
+    '<div class="face">' + frontHTML(card) + '</div>' +
+    '<div class="face back"><div class="skin"><div class="frame f-back">' +
+    '<h2></h2><div class="rule"></div><div class="desc"></div></div></div></div>';
+  flipper.querySelector('h2').textContent = card.name;
+  renderDesc(flipper.querySelector('.desc'), card.key);
+
+  const g = geometry(src);
+  mover.style.width = g.w + 'px';
+  mover.style.height = g.h + 'px';
+  mover.style.margin = (-g.h / 2) + 'px 0 0 ' + (-g.w / 2) + 'px';
+
+  overlay.hidden = false;
+  document.body.classList.add('locked');
+  mover.style.transition = 'none';
+  flipper.style.transition = 'none';
+  mover.style.transform = 'translate(' + g.dx + 'px,' + g.dy + 'px) scale(' + g.s + ')';
+  flipper.style.transform = 'rotateY(0deg)';
+  void mover.offsetWidth;
+  src.style.visibility = 'hidden';
+
+  mover.style.transition = '';
+  flipper.style.transition = '';
+  overlay.classList.add('open');
+  mover.style.transform = 'translate(0px,0px) scale(1)';
+  flipper.style.transform = 'rotateY(180deg)';
+  closeBtn.focus({ preventScroll:true });
+  setTimeout(() => { busy = false; }, durMs());
+}
+
+function closeCard() {
+  if (!activeSrc || busy) return;
+  busy = true;
+  const src = activeSrc;
+  const g = geometry(src);
+  overlay.classList.remove('open');
+  mover.style.transform = 'translate(' + g.dx + 'px,' + g.dy + 'px) scale(' + g.s + ')';
+  flipper.style.transform = 'rotateY(0deg)';
+  setTimeout(() => {
+    src.style.visibility = '';
+    overlay.hidden = true;
+    document.body.classList.remove('locked');
+    activeSrc = null;
+    busy = false;
+    src.focus({ preventScroll:true });
+  }, durMs());
+}
+
+function closeNow() {
+  overlay.classList.remove('open');
+  overlay.hidden = true;
+  document.body.classList.remove('locked');
+  if (activeSrc) activeSrc.style.visibility = '';
+  activeSrc = null;
+  busy = false;
+}
+
+scrim.addEventListener('click', closeCard);
+closeBtn.addEventListener('click', closeCard);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+
+render();
+</script>
+</body>
+</html>

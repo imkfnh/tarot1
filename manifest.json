@@ -1,0 +1,17 @@
+{
+  "name": "tarot",
+  "short_name": "tarot",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "271545",
+  "theme_color": "402874",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "2700x2700",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
